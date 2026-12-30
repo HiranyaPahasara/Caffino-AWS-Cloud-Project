@@ -1,0 +1,27 @@
+name: caffino
+description: Caffino Coffee House mobile ordering
+publish_to: none
+version: 1.0.0+1
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+dependencies:
+  flutter:
+    sdk: flutter
+  shared_preferences: ^2.5.3
+  http: ^1.4.0
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
+  fonts:
+    - family: Boogaloo
+      fonts:
+        - asset: assets/Boogaloo.ttf
+    - family: Nunito
+      fonts:
+        - asset: assets/Nunito_400Regular.ttf
+        - asset: assets/Nunito_700Bold.ttf
+          weight: 700
