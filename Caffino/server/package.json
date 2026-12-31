@@ -12,6 +12,7 @@
   "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
-    "google-auth-library": "^11.4.1"
+    "google-auth-library": "^11.4.1",
+    "pg": "^8.23.1"
   }
 }

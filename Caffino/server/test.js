@@ -3,7 +3,21 @@ const {spawn}=require('node:child_process'),fs=require('node:fs'),os=require('no
 test('Order totals, ownership and staff boundary',async t=>{
  const cwd=fs.mkdtempSync(path.join(os.tmpdir(),'caffino-'))
  const child=spawn(process.execPath,[path.join(__dirname,'server.js')],{cwd})
- t.after(()=>{child.kill();fs.rmSync(cwd,{force:true,recursive:true})})
+t.after(async () => {
+    if (child.exitCode === null && child.signalCode === null) {
+        await new Promise(resolve => {
+            child.once('exit', resolve);
+            child.kill();
+        });
+    }
+
+    fs.rmSync(cwd, {
+        force: true,
+        recursive: true,
+        maxRetries: 5,
+        retryDelay: 200
+    });
+});
  await new Promise((r,j)=>{child.stdout.once('data',r);child.on('exit',()=>j(Error('startup failed')))})
  const base='http://127.0.0.1:8080'
  const call=(route,cookie='',body)=>fetch(base+'/api/'+route,{headers:{origin:base,cookie,'content-type':'application/json'},method:body?'POST':'GET',body:body?JSON.stringify(body):undefined})
