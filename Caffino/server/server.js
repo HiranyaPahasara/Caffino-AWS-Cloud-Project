@@ -13,6 +13,14 @@ const sessions = new Map();
 
 const stages = ['Received', 'Brewing', 'Ready', 'Collected'];
 
+// Environment and security configuration
+const publicHost = process.env.PUBLIC_HOST;
+const isProduction = Boolean(publicHost);
+
+const allowedHosts = isProduction
+    ? [publicHost]
+    : ['localhost:8080', '127.0.0.1:8080'];
+
 // Database initialization
 async function initDB() {
     if (isPostgres) {
@@ -100,9 +108,14 @@ const server = http.createServer(async (req, res) => {
     };
 
     try {
-        if (!['localhost:8080', '127.0.0.1:8080']
-            .includes(req.headers.host))
+        // Host validation
+        if (!allowedHosts.includes(req.headers.host))
             return send({}, 403);
+
+        // Expected origin based on environment
+        const expectedOrigin =
+            (isProduction ? 'https://' : 'http://') +
+            req.headers.host;
 
         if (req.url === '/') {
             res.setHeader(
@@ -130,10 +143,12 @@ const server = http.createServer(async (req, res) => {
 
             sessions.set(sid, sess);
 
+            // Secure cookies in production
             res.setHeader(
                 'Set-Cookie',
                 'brew=' + sid +
-                '; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800'
+                '; HttpOnly; SameSite=Lax; Path=/; Max-Age=28800' +
+                (isProduction ? '; Secure' : '')
             );
         }
 
@@ -175,9 +190,10 @@ const server = http.createServer(async (req, res) => {
             return send({}, 403);
         }
 
+        // HTTP and HTTPS origin validation
         if (
             !post ||
-            req.headers.origin !== 'http://' + req.headers.host ||
+            req.headers.origin !== expectedOrigin ||
             req.headers['content-type'] !== 'application/json'
         ) return send({}, 403);
 
