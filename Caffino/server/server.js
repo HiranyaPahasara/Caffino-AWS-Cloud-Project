@@ -1,9 +1,9 @@
-
 const http = require('node:http');
 const fs = require('node:fs');
 const crypto = require('node:crypto');
 const { OAuth2Client } = require('google-auth-library');
 const { db, isPostgres } = require('./db');
+const { askBrewAI } = require('./bedrock');
 
 const menu = require('./menu.json');
 const client = process.env.GOOGLE_CLIENT_ID || '';
@@ -12,6 +12,39 @@ const owner = (process.env.SHOP_EMAIL || '').trim().toLowerCase();
 const sessions = new Map();
 
 const stages = ['Received', 'Brewing', 'Ready', 'Collected'];
+
+// AI usage limits
+const aiEnabled = process.env.AI_ENABLED === 'true';
+const aiUsage = new Map();
+const AI_USER_DAILY_LIMIT = 10;
+const AI_GLOBAL_DAILY_LIMIT = 100;
+
+let aiDay = '';
+let aiTotal = 0;
+
+function reserveAIRequest(userId) {
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (aiDay !== today) {
+        aiDay = today;
+        aiTotal = 0;
+        aiUsage.clear();
+    }
+
+    const used = aiUsage.get(userId) || 0;
+
+    if (
+        used >= AI_USER_DAILY_LIMIT ||
+        aiTotal >= AI_GLOBAL_DAILY_LIMIT
+    ) {
+        return false;
+    }
+
+    aiUsage.set(userId, used + 1);
+    aiTotal++;
+
+    return true;
+}
 
 // Environment and security configuration
 const publicHost = process.env.PUBLIC_HOST;
@@ -208,6 +241,60 @@ const server = http.createServer(async (req, res) => {
 
         const b = JSON.parse(raw);
 
+        // Amazon Bedrock AI endpoint
+        if (req.url === '/api/ai') {
+
+            if (!aiEnabled) {
+                return send({
+                    error: 'BrewAI is currently unavailable.'
+                }, 503);
+            }
+
+            // Require Google authentication
+            if (!sess.user?.sub) {
+                return send({
+                    error: 'Please sign in to use BrewAI.'
+                }, 401);
+            }
+
+            // Validate AI question
+            if (
+                typeof b?.question !== 'string' ||
+                !b.question.trim() ||
+                b.question.length > 500
+            ) {
+                return send({
+                    error: 'Enter a question of up to 500 characters.'
+                }, 400);
+            }
+
+            // Protect AWS credits
+            if (!reserveAIRequest(sess.user.sub)) {
+                return send({
+                    error: 'Daily AI usage limit reached.'
+                }, 429);
+            }
+
+            try {
+                const answer = await askBrewAI(
+                    b.question.trim(),
+                    menu
+                );
+
+                return send({ answer });
+
+            } catch (error) {
+                console.error(
+                    'Bedrock request failed:',
+                    error.name
+                );
+
+                return send({
+                    error: 'BrewAI is temporarily unavailable.'
+                }, 503);
+            }
+        }
+
         if (req.url === '/api/logout') {
             start(null);
             return send({});
@@ -318,6 +405,10 @@ initDB()
             console.log(
                 'Database: ' +
                 (isPostgres ? 'PostgreSQL' : 'SQLite')
+            );
+            console.log(
+                'BrewAI: ' +
+                (aiEnabled ? 'Enabled' : 'Disabled')
             );
         });
     })

@@ -12,6 +12,7 @@
   "license": "UNLICENSED",
   "type": "commonjs",
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.1200.0",
     "google-auth-library": "^11.4.1",
     "pg": "^8.23.1"
   }
