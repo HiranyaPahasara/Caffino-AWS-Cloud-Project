@@ -676,7 +676,7 @@ class _CupRings extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = .8
       ..color = const Color(0x39fbc887);
-    final center = Offset(s.width * .5, s.height * .469);
+    final center = Offset(s.width * .5, s.height * .515);
     for (final radius in [.49, .54]) {
       c.drawCircle(center, s.width * radius, p);
     }
