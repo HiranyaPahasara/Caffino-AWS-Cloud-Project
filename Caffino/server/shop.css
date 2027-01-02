@@ -1038,3 +1038,8 @@ footer {
   .hero { --cup-size: min(54%, 385px); }
   .hero .stamp { left: calc(100% + var(--overhang) - .90 * var(--cup-size)); }
 }
+
+/* Separate the home and menu views using the existing #menu links. */
+main > #menu:not(:target) { display: none; }
+main:has(> #menu:target) > .hero { display: none; }
+body:has(main > #menu:not(:target)) footer { display: none; }
