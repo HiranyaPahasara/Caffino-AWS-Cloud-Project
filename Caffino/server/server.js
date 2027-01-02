@@ -20,6 +20,11 @@ const life = 7 * 86400;
 const categories = ["Hot", "Iced", "Bakery", "Food"];
 const assetNames = new Set([
   "art.webp",
+  "latte8.webp",
+  "heart8.webp",
+  "mist8.webp",
+  "latte9.webp",
+  "heart9.webp",
   "pour.webp",
   "heart.webp",
   "bean.png",

@@ -1,9 +1,9 @@
+import 'package:flutter/material.dart' show Icons;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:caffino/main.dart';
 import 'package:caffino/brand.dart';
-import 'dart:ui';
 
 void main() {
   test('V5 pricing', () {
@@ -21,6 +21,9 @@ void main() {
     tester,
   ) async {
     await tester.runAsync(() async {
+      await (FontLoader(
+        'MaterialIcons',
+      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
       for (final f in {
         'Boogaloo': 'Boogaloo',
         'Nunito': 'Nunito_400Regular',
@@ -48,6 +51,28 @@ void main() {
     await tester.tap(find.text('Craft yours'));
     await tester.pump();
     expect(find.text('VELVET LATTE'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Menu'));
+    await tester.pump();
+    expect(find.text('COFFEE MENU'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('BrewAI'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    expect(find.text('BREWAI'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byIcon(Icons.close));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 450));
+    await tester.pump();
+    await tester.tap(find.text('Passport'));
+    await tester.pump();
+    expect(find.text('COFFEE PASSPORT'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.byTooltip('My profile'));
+    await tester.pump();
+    expect(find.text('Sign in with Google'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

@@ -17,6 +17,10 @@ import {
   RefreshCw,
   Sparkles,
   Star,
+  LogOut,
+  Camera,
+  BadgeCheck,
+  ReceiptText,
 } from "lucide-react";
 function animatePour(canvas) {
   const ctx = canvas.getContext("2d"),
@@ -400,99 +404,6 @@ function Photo({ p }) {
     />
   );
 }
-function CoffeeSurface({ heart }) {
-  const ref = useRef(null),
-    amount = useRef(heart ? 1 : 0);
-  React.useLayoutEffect(() => {
-    const c = ref.current.getContext("2d"),
-      tau = Math.PI * 2;
-    const from = amount.current,
-      to = heart ? 1 : 0;
-    const duration = matchMedia("(prefers-reduced-motion: reduce)").matches
-      ? 0
-      : 820 * Math.abs(to - from);
-    let start, raf;
-    function paint(now) {
-      start ??= now;
-      const t = duration ? Math.min(1, (now - start) / duration) : 1;
-      const h = (amount.current = from + (to - from) * t * t * (3 - 2 * t));
-      const wave = Math.sin(Math.PI * t);
-      c.setTransform(1, 0, 0, 1, 0, 0);
-      c.clearRect(0, 0, 600, 600);
-      c.save();
-      c.translate(296, 280);
-      c.rotate(0.17);
-      const crema = c.createRadialGradient(0, 0, 10, 0, 0, 174);
-      ["#e9a353", "#d98937", "#b25a1d", "#9b4817", "#cc772600"].forEach(
-        (color, i) => crema.addColorStop([0, 0.63, 0.88, 0.94, 1][i], color),
-      );
-      c.fillStyle = crema;
-      c.beginPath();
-      c.arc(0, 0, 174, 0, tau);
-      c.fill();
-      c.rotate(0.085 * wave * (to ? 1 : -1));
-      const milk = c.createLinearGradient(-100, -80, 100, 120);
-      milk.addColorStop(0, "#fffdf2");
-      milk.addColorStop(1, "#ffe7b7");
-      c.fillStyle = milk;
-      // Each pair of leaf tips curls into one of the two lobes.
-      for (let i = 0; i < 6; i++) {
-        const a = i / 5,
-          w = (1 - a * 0.69) * 122,
-          y = 101 - i * 33;
-        const k = 1 - h;
-        for (const side of [-1, 1]) {
-          c.save();
-          c.scale(side, 1);
-          c.translate(0, k * y + h * 116);
-          c.beginPath();
-          c.moveTo(0, 0);
-          c.bezierCurveTo(
-            k * 25 + h * 20,
-            -k * 30 - h * 38,
-            k * w + h * 137,
-            -k * 24 - h * 116,
-            k * w + h * 113,
-            -k * 81 - h * 193,
-          );
-          c.bezierCurveTo(
-            k * (w + 16) + h * 93,
-            -k * 19 - h * 250,
-            k * 34 + h * 19,
-            k * 0 - h * 251,
-            0,
-            k * 10 - h * 177,
-          );
-          c.fill();
-          c.restore();
-        }
-      }
-      c.save();
-      c.translate(0, -92 * (1 - h));
-      const tip = 1 - h;
-      c.scale(tip, tip);
-      c.fill(new Path2D("M0 15C-77 -51 -12 -62 0 -28C13 -62 77 -51 0 15"));
-      c.restore();
-      c.beginPath();
-      c.moveTo(0, -112 + 51 * h);
-      c.quadraticCurveTo(-11, 4, 0, 135 - 19 * h);
-      c.quadraticCurveTo(11, 4, 0, -112 + 51 * h);
-      c.fill();
-      if (wave > 0) {
-        c.beginPath();
-        c.arc(0, 0, 134 + 36 * t, 0, tau);
-        c.strokeStyle = "rgba(255,234,180," + 0.5 * wave + ")";
-        c.lineWidth = 3;
-        c.stroke();
-      }
-      c.restore();
-      if (t < 1) raf = requestAnimationFrame(paint);
-    }
-    paint(performance.now());
-    return () => cancelAnimationFrame(raf);
-  }, [heart]);
-  return <canvas ref={ref} className="foam" width="600" height="600" />;
-}
 function Google({ client, login }) {
   const ref = useRef(),
     latest = useRef(login);
@@ -722,14 +633,55 @@ function App() {
       ))}
     </>
   );
+  const [preview, setPreview] = state(null);
+  effect(() => {
+    setPreview(null);
+  }, [modal, u?.sub]);
   const profile = (
     <>
       <h2>{u ? "My profile" : "Welcome back"}</h2>
       {u ? (
         <>
-          <div className="line">
-            {u.photo && <img className="avatar" src={u.photo} />}
-            <span>{u.email}</span>
+          <div className="member">
+            {(preview ?? u.photo) ? (
+              <img
+                className="avatar"
+                referrerPolicy="no-referrer"
+                src={preview ?? u.photo}
+                alt="Profile"
+              />
+            ) : (
+              <span className="initial">{u.name?.slice(0, 1)}</span>
+            )}
+            <div>
+              <small>
+                <BadgeCheck />
+                {u.staff ? "Shop staff" : "Caffino member"}
+              </small>
+              <h3>{u.name}</h3>
+              <span>Signed in with Google</span>
+            </div>
+          </div>
+          <div className="memberActions">
+            <button onClick={mine} disabled={loading}>
+              <ReceiptText /> My orders
+            </button>
+            <button
+              disabled={loading}
+              onClick={() =>
+                run(async () => {
+                  await api("logout", {});
+                  location.replace("/");
+                })
+              }
+            >
+              <LogOut /> Log out
+            </button>
+          </div>
+          <h3 className="editTitle">Account details</h3>
+          <div className="identity">
+            <span>Google account</span>
+            <strong>{u.email}</strong>
           </div>
           <form
             onSubmit={(e) => {
@@ -739,8 +691,10 @@ function App() {
                 const body = { name: fd.get("name") },
                   file = fd.get("photo");
                 if (file.size) body.photo = await compress(file);
-                else if (fd.has("reset")) body.photo = "";
+                else if (fd.has("resetPhoto")) body.photo = "";
                 setMe({ ...me, user: await api("profile", body) });
+                setPreview(null);
+                e.target.reset();
                 notify("Profile saved");
               });
             }}
@@ -751,15 +705,47 @@ function App() {
                 name="name"
                 maxLength="40"
                 required
+                key={u.name}
                 defaultValue={u.name}
               />
             </label>
             <label>
-              New profile photo
-              <input type="file" name="photo" accept="image/*" />
+              <span className="photoLabel">
+                <Camera /> Change profile photo
+              </span>
+              <input
+                type="file"
+                name="photo"
+                accept="image/*"
+                onChange={async (e) => {
+                  const input = e.currentTarget,
+                    file = input.files[0];
+                  setPreview(null);
+                  if (file) {
+                    input.form.elements.resetPhoto.checked = false;
+                    try {
+                      const data = await compress(file);
+                      if (input.files[0] === file) setPreview(data);
+                    } catch {
+                      input.value = "";
+                      notify("Choose a readable image.");
+                    }
+                  }
+                }}
+              />
             </label>
             <label>
-              <input type="checkbox" name="reset" /> Restore Google photo
+              <input
+                type="checkbox"
+                name="resetPhoto"
+                onChange={(e) => {
+                  if (e.target.checked) {
+                    e.target.form.elements.photo.value = "";
+                    setPreview(u.picture || "");
+                  } else setPreview(null);
+                }}
+              />{" "}
+              Restore Google photo
             </label>
             <button disabled={loading} className="cta">
               Save profile
@@ -770,16 +756,6 @@ function App() {
               Open staff panel ↗
             </a>
           )}
-          <button
-            onClick={() =>
-              run(async () => {
-                await api("logout", {});
-                location.replace("/");
-              })
-            }
-          >
-            Sign out
-          </button>
         </>
       ) : (
         <>
@@ -792,7 +768,7 @@ function App() {
               run(async () => {
                 await api("login", { token: r.credential });
                 await load();
-                open("");
+                open(admin ? "" : "profile");
               })
             }
           />
@@ -893,9 +869,23 @@ function App() {
           </nav>
         )}
         <div className="tools">
-          <button aria-label="Profile" onClick={() => open("profile")}>
-            {u?.photo ? <img src={u.photo} className="small" /> : <UserRound />}
-            <span>{u?.name || "Sign in"}</span>
+          <button
+            className="profileEntry"
+            aria-label="Profile"
+            title="My profile"
+            onClick={() => open("profile")}
+          >
+            {u?.photo ? (
+              <img
+                src={u.photo}
+                referrerPolicy="no-referrer"
+                alt=""
+                className="small"
+              />
+            ) : (
+              <UserRound />
+            )}
+            <span>{u ? "My profile" : "Sign in"}</span>
           </button>
           {!admin && (
             <button className="cta" onClick={() => open("bag")}>
@@ -1003,14 +993,29 @@ function App() {
                 onClick={() => flip(!heart)}
               >
                 <span className="ceramic" aria-hidden="true">
-                  <img src="/art.webp" alt="" />
-                  <CoffeeSurface heart={heart} />
+                  <img src="/latte8.webp" alt="" fetchPriority="high" />
+                  <img className="heartLayer" src="/heart8.webp" alt="" />
+                  <picture key={heart ? "heart" : "leaf"}>
+                    <source
+                      media="(prefers-reduced-motion: reduce)"
+                      srcSet="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs="
+                    />
+                    <img
+                      className="coffeeFlow"
+                      alt=""
+                      src={heart ? "/heart9.webp" : "/latte9.webp"}
+                    />
+                  </picture>
                 </span>
-                <svg className="steam" viewBox="0 0 100 100" aria-hidden="true">
-                  <path d="M38 39 C28 31 46 23 37 13" />
-                  <path d="M47 36 C60 25 39 21 49 7" />
-                  <path d="M58 35 C49 28 67 23 57 14" />
-                </svg>
+                <span className="latteHint">
+                  <RefreshCw /> Tap for latte art
+                </span>
+                <img
+                  className="heat"
+                  src="/mist8.webp"
+                  alt=""
+                  aria-hidden="true"
+                />
               </button>
               <div className="stamp">
                 ★ CAFFINO ★<Coffee /> FRESH BREW
