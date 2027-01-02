@@ -1039,7 +1039,18 @@ footer {
   .hero .stamp { left: calc(100% + var(--overhang) - .90 * var(--cup-size)); }
 }
 
-/* Separate the home and menu views using the existing #menu links. */
-main > #menu:not(:target) { display: none; }
-main:has(> #menu:target) > .hero { display: none; }
-body:has(main > #menu:not(:target)) footer { display: none; }
+/* Keep the approved hero centered in the first screen; menu remains in normal flow. */
+@media (min-width: 771px) {
+  main > .hero {
+    --header-height: clamp(58px, 11svh, 94px);
+    --hero-height: clamp(410px, 73svh, 548px);
+    margin-block: max(16px, calc((100svh - var(--header-height) - var(--hero-height)) / 2));
+  }
+}
+@media (min-width: 771px) and (max-height: 550px) {
+  main > .hero { margin-block: 16px; }
+}
+@media (max-width: 770px) {
+  main > .hero { margin-block: 16px; }
+}
+main:has(> .hero) { display: flow-root; }
