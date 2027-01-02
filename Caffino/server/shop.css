@@ -910,6 +910,7 @@ footer {
   filter: drop-shadow(7px 17px 12px #14050094) drop-shadow(0 4px 3px #260e06a3);
 }
 .hero .latteHint {
+  display: none;
   right: 23%;
   bottom: 17%;
 }
@@ -925,7 +926,7 @@ footer {
   position: absolute;
   pointer-events: none;
   left: 50%;
-  top: 51.5%;
+  top: 55%;
   transform: translate(-50%, -50%);
   width: 98%;
   aspect-ratio: 1;
@@ -998,7 +999,7 @@ footer {
   header { height: clamp(58px, 11svh, 94px); }
   .hero {
     min-height: 0;
-    height: calc(100svh - clamp(58px, 11svh, 94px) - 20px);
+    height: clamp(410px, 73svh, 548px);
     padding-block: clamp(18px, 5svh, 64px);
   }
   .hero h1 { font-size: clamp(36px, min(7.6vw, 12svh), 105px); }
@@ -1014,11 +1015,11 @@ footer {
 /* Match the lower rings on the Flutter card. Anchor the seal at the saucer edge. */
 @media (min-width: 771px) {
   .hero {
-    width: 92%;
+    width: 100%;
     container-type: inline-size;
     margin-inline: auto;
-    --cup-size: min(58.7%, 100svh);
-    --overhang: 7.17%;
+    --cup-size: min(54%, 87svh, 648px);
+    --overhang: 6.6%;
   }
   .hero .latte {
     width: var(--cup-size);
@@ -1034,6 +1035,6 @@ footer {
   }
 }
 @media (min-width: 771px) and (max-height: 550px) {
-  .hero { --cup-size: min(58.7%, 385px); }
+  .hero { --cup-size: min(54%, 385px); }
   .hero .stamp { left: calc(100% + var(--overhang) - .90 * var(--cup-size)); }
 }
